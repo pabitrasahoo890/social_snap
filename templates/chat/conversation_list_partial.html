@@ -1,0 +1,12 @@
+{% for conversation in conversations %}
+<a href="#" class="list-group-item list-group-item-action" data-conversation-id="{{ conversation.id }}">
+    <div class="d-flex w-100 justify-content-between">
+        <h5 class="mb-1">{{ conversation.other_participant.username }}</h5>
+        <small>{{ conversation.last_message.created_at|date:"P" }}</small>
+    </div>
+    <p class="mb-1">{{ conversation.last_message.text|truncatechars:30 }}</p>
+    {% if conversation.unread_count > 0 %}
+    <span class="badge badge-primary badge-pill">{{ conversation.unread_count }}</span>
+    {% endif %}
+</a>
+{% endfor %}

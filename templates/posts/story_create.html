@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Story - SocialSnap{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="text-center">Create a New Story</h3>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="id_files" class="form-label">Upload Files</label>
+                            <input type="file" name="files" id="id_files" multiple class="form-control" accept="image/*">
+                        </div>
+                        <div id="image-preview-container" class="mb-3 d-flex flex-wrap gap-2">
+                            <!-- Image previews will be inserted here -->
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Upload Story</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+    .preview-image-wrapper {
+        position: relative;
+        overflow: hidden;
+        border-radius: 0.375rem;
+    }
+    .preview-image {
+        width: 150px;
+        height: 150px;
+        object-fit: cover;
+    }
+    .remove-image-btn {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: rgba(0, 0, 0, 0.5);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        font-size: 16px;
+        line-height: 18px;
+        text-align: center;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+<script>
+    document.getElementById('id_files').addEventListener('change', function(event) {
+        const previewContainer = document.getElementById('image-preview-container');
+        const files = event.target.files;
+        let fileArray = Array.from(files);
+
+        function displayPreviews() {
+            previewContainer.innerHTML = '';
+
+            fileArray.forEach((file, index) => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const wrapper = document.createElement('div');
+                        wrapper.classList.add('preview-image-wrapper');
+
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.classList.add('img-thumbnail', 'preview-image');
+
+                        const removeBtn = document.createElement('span');
+                        removeBtn.classList.add('remove-image-btn');
+                        removeBtn.innerHTML = '&times;';
+                        removeBtn.addEventListener('click', () => {
+                            fileArray.splice(index, 1); // Remove the file from the array
+                            updateFileInput();
+                            displayPreviews();
+                        });
+
+                        wrapper.appendChild(img);
+                        wrapper.appendChild(removeBtn);
+                        previewContainer.appendChild(wrapper);
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    console.warn('Non-image file selected:', file.name);
+                }
+            });
+        }
+
+        function updateFileInput() {
+            const dataTransfer = new DataTransfer();
+            fileArray.forEach(file => {
+                dataTransfer.items.add(file);
+            });
+            event.target.files = dataTransfer.files;
+        }
+
+        displayPreviews();
+    });
+</script>
+{% endblock %}

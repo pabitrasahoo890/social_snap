@@ -1,0 +1,29 @@
+{% for message in messages %}
+<div class="message {% if message.sender == request.user %}sent{% else %}received{% endif %}" id="message-{{ message.id }}">
+    <p class="message-text">{{ message.text }}</p>
+    <small class="text-muted">
+        {{ message.created_at|date:"P" }}
+        {% if message.is_edited %}(edited){% endif %}
+        {% if message.sender == request.user %}
+            <span class="read-receipt">
+                {% if message.is_read %}
+                    <i class="fas fa-check-double text-primary"></i>
+                {% else %}
+                    <i class="fas fa-check"></i>
+                {% endif %}
+            </span>
+        {% endif %}
+    </small>
+    <div class="message-actions">
+        <button class="btn btn-sm btn-light edit-message-btn" data-message-id="{{ message.id }}" data-bs-toggle="modal" data-bs-target="#editMessageModal">
+            <i class="fas fa-edit"></i>
+        </button>
+        <button class="btn btn-sm btn-light delete-message-btn" data-message-id="{{ message.id }}">
+            <i class="fas fa-trash"></i>
+        </button>
+        <button class="btn btn-sm btn-light forward-message-btn" data-message-id="{{ message.id }}" data-bs-toggle="modal" data-bs-target="#forwardMessageModal">
+            <i class="fas fa-share"></i>
+        </button>
+    </div>
+</div>
+{% endfor %}

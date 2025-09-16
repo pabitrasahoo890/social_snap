@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Feed - SocialSnap{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <!-- Stories Section -->
+        <div class="stories-container d-flex align-items-center gap-3 mb-4 border-bottom pb-3">
+            <!-- Current User's Story -->
+            <div class="story-item text-center">
+                <div class="add-story-ring-container">
+                    <a href="{% if user_story_data.has_stories %}#{{% else %}{% url 'posts:story_create' %}{% endif %}" 
+                       class="story-trigger" 
+                       data-user-id="{{ user_story_data.user.id }}" 
+                       data-has-stories="{{ user_story_data.has_stories|yesno:'true,false' }}">
+                        <img src="{{ user_story_data.user.profile.avatar.url }}" alt="Your Story" class="rounded-circle">
+                    </a>
+                    <a href="{% url 'posts:story_create' %}" class="add-story-plus-icon">
+                        <i class="fas fa-plus"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Following Users' Stories -->
+            {% for item in following_story_data %}
+            <div class="story-item text-center">
+                <a href="#" class="story-trigger" data-user-id="{{ item.user.id }}">
+                    <div class="story-ring {% if item.all_seen %}seen{% elif item.partially_seen %}partially-seen{% endif %}">
+                        <img src="{{ item.user.profile.avatar.url }}" alt="{{ item.user.username }}'s avatar" class="rounded-circle">
+                    </div>
+                    
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+
+        <h3 class="mb-4">Feed</h3>
+        <div id="post-list">
+            {% include 'posts/post_list_ajax.html' with posts=posts %}
+        </div>
+
+        
+    </div>
+</div>
+
+<!-- Story Viewer Modal -->
+<div class="modal fade" id="story-viewer-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark text-white" style="height: 90vh;">
+            <div class="modal-header border-0 flex-column">
+                <div id="story-progress-bars" class="d-flex w-100 mt-2"></div>
+                <div class="d-flex justify-content-between w-100 mt-2">
+                    <a href="#" id="story-user-link" class="d-flex align-items-center me-3 text-white text-decoration-none">
+                        <img src="" id="story-user-avatar" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                        <strong id="story-user-username" class="ms-2"></strong>
+                    </a>
+                    <div class="d-flex">
+                        <div class="dropdown ms-2">
+                            <button class="btn btn-link text-white" type="button" id="story-options-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-ellipsis-h"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="story-options-btn">
+                                <li><a class="dropdown-item" href="#" id="delete-story-btn">Delete</a></li>
+                            </ul>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white d-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-body p-0 d-flex flex-column justify-content-center align-items-center position-relative h-100">
+                <img src="" id="story-image" class="mw-100 mh-100">
+                <video id="story-video" class="mw-100 mh-100" controls autoplay muted playsinline loop></video>
+                
+                <button id="story-prev" class="btn btn-link text-white position-absolute start-0 top-50 translate-middle-y"><i class="fas fa-chevron-left fa-2x"></i></button>
+                <button id="story-next" class="btn btn-link text-white position-absolute end-0 top-50 translate-middle-y"><i class="fas fa-chevron-right fa-2x"></i></button>
+
+                <div id="story-viewers-container" class="position-absolute bottom-0 start-0 w-100 bg-dark bg-opacity-75 p-2" style="display: none;">
+                    <div id="story-viewers-list" class="list-group list-group-flush overflow-auto" style="max-height: 200px;">
+                        <!-- Viewer list will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 justify-content-between">
+                <div id="story-view-count-container" class="text-center w-100">
+                    <a href="#" id="toggle-viewers-btn" class="text-white text-decoration-none">
+                        <i class="fas fa-chevron-up"></i>
+                        <div id="viewers-count"></div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CSRF Token for AJAX -->
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+{% endblock %}
+
+

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Search Results for "{{ query }}"</h2>
+    {% if users %}
+        <div class="list-group">
+            {% for user_data in users %}
+                {% with user=user_data.user %}
+                <div class="list-group-item list-group-item-action d-flex align-items-center justify-content-between">
+                    <a href="{% url 'profiles:detail' user.username %}" class="d-flex align-items-center text-decoration-none text-dark flex-grow-1">
+                        <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }}" class="rounded-circle me-3" width="50" height="50">
+                        <strong>{{ user.username }}</strong>
+                    </a>
+                    <div>
+                        {% if user_data.is_following %}
+                            <form action="{% url 'profiles:unfollow' user.username %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Following</button>
+                            </form>
+                        {% elif user_data.has_pending_request %}
+                            <button type="button" class="btn btn-outline-info btn-sm" disabled>Requested</button>
+                        {% else %}
+                            <form action="{% url 'profiles:follow' user.username %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary btn-sm">Follow</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endwith %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            No users found matching your search criteria.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

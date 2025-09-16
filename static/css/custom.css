@@ -1,0 +1,25 @@
+/* Custom CSS for SocialSnap */
+
+/* Profile image in post card */
+.post-card .profile-img-sm {
+    width: 32px;
+    height: 32px;
+}
+
+/* Story circles in feed */
+.story-item img {
+    width: 56px;
+    height: 56px;
+}
+
+/* Profile image in post detail header */
+.post-detail-card .card-header .profile-img-sm {
+    width: 32px;
+    height: 32px;
+}
+
+/* Profile image in post detail caption */
+.post-detail-card .comment-item .profile-img-sm {
+    width: 40px;
+    height: 40px;
+}

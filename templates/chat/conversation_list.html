@@ -1,0 +1,121 @@
+<div id="conversations-container">
+    {% for conversation in conversations %}
+    <a href="#" class="list-group-item list-group-item-action" data-conversation-id="{{ conversation.id }}">
+        <div class="d-flex w-100 justify-content-between">
+            <h5 class="mb-1">{{ conversation.other_participant.username }}</h5>
+            <small>{{ conversation.last_message.created_at|date:"P" }}</small>
+        </div>
+        <p class="mb-1">{{ conversation.last_message.text|truncatechars:30 }}</p>
+        {% if conversation.unread_count > 0 %}
+        <span class="badge badge-primary badge-pill">{{ conversation.unread_count }}</span>
+        {% endif %}
+    </a>
+    {% endfor %}
+</div>
+
+{% if conversations.has_next %}
+<div id="load-more-container" class="text-center mt-3">
+    <button id="load-more-btn" class="btn btn-light" data-page="{{ conversations.next_page_number }}">Load More</button>
+</div>
+{% endif %}
+
+<hr>
+
+<h5>Start a new chat</h5>
+<div id="other-users-list">
+    {% for user in other_users %}
+    <a href="{% url 'chat:start_chat' user.username %}" class="list-group-item list-group-item-action start-chat-link">
+        {{ user.username }}
+    </a>
+    {% endfor %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const conversationsContainer = document.getElementById('conversations-container');
+    const loadMoreBtn = document.getElementById('load-more-btn');
+    const otherUsersList = document.getElementById('other-users-list');
+    let notificationSocket = null;
+
+    function connectNotificationSocket() {
+        notificationSocket = new WebSocket(
+            'ws://'
+            + window.location.host
+            + '/ws/notifications/'
+        );
+
+        notificationSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            if (data.type === 'last_message_update') {
+                const conversationElement = conversationsContainer.querySelector(`[data-conversation-id="${data.conversation_id}"]`);
+                if (conversationElement) {
+                    conversationElement.querySelector('p').textContent = data.message;
+                    conversationElement.querySelector('small').textContent = data.created_at;
+                    conversationsContainer.prepend(conversationElement);
+                }
+            } else if (data.type === 'unread_count_update') {
+                for (const [convId, count] of Object.entries(data.unread_counts_per_conversation)) {
+                    const conversationElement = conversationsContainer.querySelector(`[data-conversation-id="${convId}"]`);
+                    if (conversationElement) {
+                        let badge = conversationElement.querySelector('.badge');
+                        if (count > 0) {
+                            if (!badge) {
+                                badge = document.createElement('span');
+                                badge.classList.add('badge', 'badge-primary', 'badge-pill');
+                                conversationElement.appendChild(badge);
+                            }
+                            badge.textContent = count;
+                        } else {
+                            if (badge) {
+                                badge.remove();
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        notificationSocket.onclose = function(e) {
+            console.error('Notification socket closed unexpectedly. Reconnecting...');
+            setTimeout(function() {
+                connectNotificationSocket();
+            }, 1000);
+        };
+    }
+
+    connectNotificationSocket();
+
+    if (loadMoreBtn) {
+        loadMoreBtn.addEventListener('click', function() {
+            const nextPage = this.dataset.page;
+            const url = `?page=${nextPage}`;
+
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(response => response.text())
+                .then(html => {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = html;
+                    const newConversations = tempDiv.querySelector('#conversations-container').innerHTML;
+                    const newLoadMoreBtn = tempDiv.querySelector('#load-more-btn');
+
+                    conversationsContainer.insertAdjacentHTML('beforeend', newConversations);
+
+                    if (newLoadMoreBtn) {
+                        loadMoreBtn.dataset.page = newLoadMoreBtn.dataset.page;
+                    } else {
+                        loadMoreBtn.parentElement.remove();
+                    }
+                });
+        });
+    }
+
+    otherUsersList.addEventListener('click', function(e) {
+        if (e.target.classList.contains('start-chat-link')) {
+            e.preventDefault();
+            const url = e.target.href;
+            otherUsersList.innerHTML = '<div class="d-flex justify-content-center align-items-center h-100"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+            window.location.href = url;
+        }
+    });
+});
+</script>

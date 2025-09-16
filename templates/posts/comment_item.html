@@ -1,0 +1,44 @@
+{% load static %}
+{% load mention_tags %}
+
+<div class="comment-item d-flex mb-3" id="comment-{{ comment.pk }}">
+    <a href="{% url 'profiles:detail' username=comment.user.username %}" class="text-decoration-none text-dark me-2">
+        {% if comment.user.profile.avatar %}
+            <img src="{{ comment.user.profile.avatar.url }}" alt="{{ comment.user.username }}" class="profile-img-sm rounded-circle">
+        {% else %}
+            <img src="{% static 'images/default.jpg' %}" alt="Default avatar" class="profile-img-sm rounded-circle">
+        {% endif %}
+    </a>
+    <div class="w-100">
+        <p class="mb-0 small">
+            <a href="{% url 'profiles:detail' username=comment.user.username %}" class="text-decoration-none text-dark fw-bold">{{ comment.user.username }}</a>
+            {% if comment.parent %}
+                <a href="#comment-{{ comment.parent.pk }}" class="text-decoration-none text-primary">@{{ comment.parent.user.username }}</a>
+            {% endif %}
+            {{ comment.text|render_mentions|safe }}
+        </p>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-muted">{{ comment.created_at|timesince }} ago</small>
+                {% if user.is_authenticated %}
+                    <button class="btn btn-link btn-sm text-muted small reply-btn" data-comment-id="{{ comment.pk }}">Reply</button>
+                {% endif %}
+            </div>
+            {% if user == comment.user or user == post.user %}
+                <a href="#" class="text-danger small text-decoration-none delete-comment" data-comment-id="{{ comment.pk }}">Delete</a>
+            {% endif %}
+        </div>
+
+        <!-- Reply Form (initially hidden) -->
+        <div class="reply-form-container mt-2" id="reply-form-{{ comment.pk }}" style="display: none;">
+            <form class="comment-form" method="post" action="{% url 'posts:add_comment' post.pk %}" data-post-id="{{ post.pk }}">
+                {% csrf_token %}
+                <input type="hidden" name="parent_id" value="{{ comment.pk }}">
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control border-0" name="text" placeholder="Reply to {{ comment.user.username }}..." required>
+                    <button type="submit" class="btn btn-link text-primary text-decoration-none fw-bold">Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

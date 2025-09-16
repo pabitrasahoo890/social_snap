@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}#{{ hashtag.name }} - SocialSnap{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h1 class="mb-4">#{{ hashtag.name }}</h1>
+    <div class="row">
+        {% for post in posts %}
+            <div class="col-md-4">
+                {% include 'posts/post_card.html' with post=post %}
+            </div>
+        {% empty %}
+            <p>No posts found with this hashtag.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

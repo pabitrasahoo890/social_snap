@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<style>
+    .notification-list .list-group-item {
+        border-radius: 25px !important; /* More oval shape */
+        margin-bottom: 15px;
+        padding: 1.25rem;
+        transition: all 0.2s ease-in-out;
+        border: 1px solid #e9ecef;
+    }
+    .notification-list .list-group-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .btn-approve {
+        background-color: #28a745;
+        color: white;
+        border-radius: 20px;
+        padding: 5px 15px;
+    }
+    .btn-deny {
+        background-color: #dc3545;
+        color: white;
+        border-radius: 20px;
+        padding: 5px 15px;
+    }
+</style>
+
+<div class="container mt-5">
+    <div class="row">
+        {% if request.user.profile.is_private %}
+        <div class="col-md-8">
+            <h2>Notifications</h2>
+            {% if notifications.exists %}
+                <ul class="list-group mt-3 notification-list">
+                    {% for notification in notifications %}
+                        {% if notification.notification_type != 'follow_request' %}
+                            {% if notification.post %}
+                                <a href="{% url 'posts:post_detail' notification.post.pk %}" class="text-decoration-none text-dark">
+                                    <li class="list-group-item d-flex align-items-center">
+                                        <img src="{{ notification.sender.profile.avatar.url }}" alt="{{ notification.sender.username }}'s profile picture" style="width: 40px; height: 40px; border-radius: 50%; margin-right: 15px;">
+                                        <div>
+                                            <strong>{{ notification.sender.username }}</strong>
+                                            {% if notification.notification_type == 'like' %}
+                                                liked your post.
+                                            {% elif notification.notification_type == 'comment' %}
+                                                commented: "{{ notification.message }}"
+                                            {% elif notification.notification_type == 'reply' %}
+                                                replied: "{{ notification.message }}"
+                                            {% elif notification.notification_type == 'mention' %}
+                                                {{ notification.message }}
+                                            {% endif %}
+                                            <br>
+                                            <small class="text-muted">{{ notification.created_at|timesince }} ago</small>
+                                        </div>
+                                    </li>
+                                </a>
+                            {% else %}
+                                <li class="list-group-item d-flex align-items-center">
+                                    <a href="{% url 'profiles:detail' notification.sender.username %}" class="text-decoration-none text-dark d-flex align-items-center">
+                                        <img src="{{ notification.sender.profile.avatar.url }}" alt="{{ notification.sender.username }}'s profile picture" style="width: 40px; height: 40px; border-radius: 50%; margin-right: 15px;">
+                                        <div>
+                                            <strong>{{ notification.sender.username }}</strong>
+                                            {% if notification.notification_type == 'follow' %}
+                                                started following you.
+                                            {% elif notification.notification_type == 'unfollow' %}
+                                                unfollowed you.
+                                            {% endif %}
+                                            <br>
+                                            <small class="text-muted">{{ notification.created_at|timesince }} ago</small>
+                                        </div>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-center mt-4">No notifications at the moment.</p>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <h2>Follow Requests</h2>
+            {% if follow_requests.exists %}
+                <ul class="list-group mt-3 notification-list">
+                    {% for request in follow_requests %}
+                        <li class="list-group-item d-flex align-items-center">
+                            <a href="{% url 'profiles:detail' request.from_user.username %}" class="text-decoration-none text-dark d-flex align-items-center flex-grow-1">
+                                <img src="{{ request.from_user.profile.avatar.url }}" alt="{{ request.from_user.username }}'s profile picture" style="width: 40px; height: 40px; border-radius: 50%; margin-right: 15px;">
+                                <div>
+                                    <strong>{{ request.from_user.username }}</strong> wants to follow you.
+                                    <br>
+                                    <small class="text-muted">{{ request.created_at|timesince }} ago</small>
+                                </div>
+                            </a>
+                            <div class="ms-auto d-flex flex-column" style="gap: 0.5rem;">
+                                <form action="{% url 'profiles:approve_follow_request' request.id %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-approve btn-sm">Approve</button>
+                                </form>
+                                <form action="{% url 'profiles:deny_follow_request' request.id %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-deny btn-sm">Deny</button>
+                                </form>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-center mt-4">No pending follow requests.</p>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="col-md-8 offset-md-2">
+            <h2>Notifications</h2>
+            {% if notifications.exists %}
+                <ul class="list-group mt-3 notification-list">
+                    {% for notification in notifications %}
+                        {% if notification.notification_type != 'follow_request' %}
+                            {% if notification.post %}
+                                <a href="{% url 'posts:post_detail' notification.post.pk %}" class="text-decoration-none text-dark">
+                                    <li class="list-group-item d-flex align-items-center">
+                                        <img src="{{ notification.sender.profile.avatar.url }}" alt="{{ notification.sender.username }}'s profile picture" style="width: 40px; height: 40px; border-radius: 50%; margin-right: 15px;">
+                                        <div>
+                                            <strong>{{ notification.sender.username }}</strong>
+                                            {% if notification.notification_type == 'like' %}
+                                                liked your post.
+                                            {% elif notification.notification_type == 'comment' %}
+                                                commented: "{{ notification.message }}"
+                                            {% elif notification.notification_type == 'reply' %}
+                                                replied: "{{ notification.message }}"
+                                            {% elif notification.notification_type == 'mention' %}
+                                                {{ notification.message }}
+                                            {% endif %}
+                                            <br>
+                                            <small class="text-muted">{{ notification.created_at|timesince }} ago</small>
+                                        </div>
+                                    </li>
+                                </a>
+                            {% else %}
+                                <li class="list-group-item d-flex align-items-center">
+                                    <a href="{% url 'profiles:detail' notification.sender.username %}" class="text-decoration-none text-dark d-flex align-items-center">
+                                        <img src="{{ notification.sender.profile.avatar.url }}" alt="{{ notification.sender.username }}'s profile picture" style="width: 40px; height: 40px; border-radius: 50%; margin-right: 15px;">
+                                        <div>
+                                            <strong>{{ notification.sender.username }}</strong>
+                                            {% if notification.notification_type == 'follow' %}
+                                                started following you.
+                                            {% elif notification.notification_type == 'unfollow' %}
+                                                unfollowed you.
+                                            {% endif %}
+                                            <br>
+                                            <small class="text-muted">{{ notification.created_at|timesince }} ago</small>
+                                        </div>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-center mt-4">No notifications at the moment.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    <a href="{% url 'profiles:detail' user.username %}" class="btn btn-primary mt-4">Back to Profile</a>
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% load static %}
+{% load mention_tags %}
+{% load hashtag_tags %}
+<div class="card post-card mb-4 shadow-sm">
+    <!-- Post Header -->
+    <div class="card-header bg-white border-0 py-2">
+        <div class="d-flex align-items-center">
+            <div class="d-flex align-items-center">
+                <a href="{% url 'profiles:detail' username=post.user.username %}">
+                    {% if post.user.profile.avatar %}
+                        <img src="{{ post.user.profile.avatar.url }}" alt="{{ post.user.username }}" class="profile-img-sm me-2 rounded-circle">
+                    {% else %}
+                        <img src="{% static 'images/default.jpg' %}" alt="Default avatar" class="profile-img-sm me-2 rounded-circle">
+                    {% endif %}
+                </a>
+                <div>
+                    <a href="{% url 'profiles:detail' username=post.user.username %}" class="text-decoration-none text-dark fw-bold small">{{ post.user.username }}</a>
+                    {% if post.location %}
+                        <div class="text-muted small"><i class="fas fa-map-marker-alt me-1"></i>{{ post.location }}</div>
+                    {% endif %}
+                </div>
+            
+            {% if user == post.user %}
+            <div class="dropdown ms-auto">
+                <button class="btn btn-sm btn-link text-muted" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{% url 'posts:edit' post.pk %}"><i class="fas fa-edit fa-fw me-2"></i>Edit</a></li>
+                    <li><a class="dropdown-item text-danger" href="{% url 'posts:delete' post.pk %}"><i class="fas fa-trash fa-fw me-2"></i>Delete</a></li>
+                </ul>
+            </div>
+            {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Image Carousel -->
+    <div id="post-carousel-{{ post.pk }}" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-inner">
+            {% for image in post.images_list %}
+            <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                <a href="{% url 'posts:post_detail' post.pk %}">
+                    <div class="post-image-container">
+                        <img src="{{ image.image.url }}" alt="Post image by {{ post.user.username }}" class="card-img-top">
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% if post.images_list|length > 1 %}
+        <button class="carousel-control-prev" type="button" data-bs-target="#post-carousel-{{ post.pk }}" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#post-carousel-{{ post.pk }}" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Post Body -->
+    <div class="card-body py-2">
+        <!-- Action Buttons -->
+        <div class="d-flex justify-content-start align-items-center mb-2">
+            <div class="d-flex gap-3">
+                <button class="btn btn-link p-0 like-btn" data-post-id="{{ post.pk }}" data-liked="{{ post.is_liked_by_user|yesno:'true,false' }}">
+                    <i class="{% if post.is_liked_by_user %}fas text-danger{% else %}far{% endif %} fa-heart" style="font-size: 1.4rem;"></i>
+                </button>
+                <button class="btn btn-link p-0" onclick="document.getElementById('comment-input-{{ post.pk }}').focus()">
+                    <i class="far fa-comment" style="font-size: 1.4rem;"></i>
+                </button>
+                <a href="{% url 'posts:share' post.pk %}" class="btn btn-link p-0">
+                    <i class="far fa-paper-plane" style="font-size: 1.4rem;"></i>
+                </a>
+            </div>
+            <div class="ms-auto">
+                <button class="btn btn-link p-0 save-post-btn" data-post-id="{{ post.pk }}" data-is-saved="{{ post.is_saved_by_user|yesno:'true,false' }}">
+                    <i class="{% if post.is_saved_by_user %}fas{% else %}far{% endif %} fa-bookmark" style="font-size: 1.4rem;"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Likes Count -->
+        <div class="mb-1">
+            <span class="likes-count fw-bold small">{{ post.num_likes }}</span> 
+            <span class="text-muted small">like{{ post.num_likes|pluralize }}</span>
+        </div>
+
+        <!-- Caption -->
+        {% if post.caption %}
+            <p class="card-text small">
+                <a href="{% url 'profiles:detail' username=post.user.username %}" class="text-decoration-none text-dark fw-bold">{{ post.user.username }}</a>
+                {{ post.caption|truncatewords:20|render_mentions|render_hashtags|safe }}
+            </p>
+        {% endif %}
+
+        <!-- View all comments link -->
+        <a href="{% url 'posts:post_detail' post.pk %}" class="text-muted text-decoration-none small">
+            View all <span class="comments-count">{{ post.num_comments }}</span> comments
+        </a>
+        <div class="comment-list mt-2 small" data-post-id="{{ post.pk }}">
+            {% for comment in post.comments.all|slice:":2" %}
+                <div class="comment-item">
+                    <strong>{{ comment.user.username }}</strong> {{ comment.text|render_mentions|safe }}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Add Comment Form -->
+    <div class="card-footer bg-white border-top-0 pt-0 pb-2">
+        <form class="comment-form" method="post" action="{% url 'posts:add_comment' post.pk %}" data-post-id="{{ post.pk }}">
+            {% csrf_token %}
+            <div class="input-group">
+                <input type="text" class="form-control form-control-sm border-0" id="comment-input-{{ post.pk }}" name="text" placeholder="Add a comment..." required>
+                <button type="submit" class="btn btn-link btn-sm text-primary text-decoration-none fw-bold">Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Save to Collection Modal -->
+<div class="modal fade" id="saveToCollectionModal" tabindex="-1" aria-labelledby="saveToCollectionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="saveToCollectionModalLabel">Save to...</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="collections-list"></div>
+                <button class="btn btn-link" id="create-new-collection-btn">+ New Collection</button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="save-selected-collections-btn">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Collection Modal -->
+<div class="modal fade" id="createCollectionModal" tabindex="-1" aria-labelledby="createCollectionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createCollectionModalLabel">New Collection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" class="form-control" id="newCollectionNameInput" placeholder="Collection name">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save-collection-and-post-btn">Create & Save</button>
+            </div>
+        </div>
+    </div>
+</div>

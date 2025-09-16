@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ list_title }}{% endblock %}
+{% block content %}
+    <div class="container mt-5">
+        <h2 class="mb-4">{{ list_title }}</h2>
+        {% if users.exists %}
+            <div class="list-group">
+                {% for user in users %}
+                    <a href="{% url 'profiles:detail' user.username %}" class="list-group-item list-group-item-action d-flex align-items-center">
+                        <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }}'s profile picture" style="width: 50px; height: 50px; border-radius: 50%; margin-right: 15px; object-fit: cover;">
+                        <div class="fw-bold">{{ user.username }}</div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-center">No users to display.</p>
+        {% endif %}
+        <a href="{% url 'profiles:detail' profile_username %}" class="btn btn-primary mt-4">Back to Profile</a>
+    </div>
+{% endblock %}
